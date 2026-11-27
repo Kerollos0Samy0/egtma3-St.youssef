@@ -988,9 +988,11 @@
       color: var(--accent-gold);
       font-weight: 900;
       background: rgba(245, 158, 11, 0.12);
-      padding: 0.15rem 0.45rem;
+      padding: 0.18rem 0.5rem;
       border-radius: var(--radius-sm);
       border: 1px solid rgba(245, 158, 11, 0.3);
+      white-space: nowrap;
+      display: inline-block;
     }
 
     /* Main Body of Card (QR on one side, Info on other side) */
@@ -1191,6 +1193,53 @@
 
     .data-table tr:hover td {
       background: var(--bg-card-hover);
+    }
+
+    /* Compact, aligned layout for Members Directory table */
+    .members-table-view .data-table th {
+      padding: 0.75rem 0.65rem;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    .members-table-view .data-table td {
+      padding: 0.6rem 0.65rem;
+      vertical-align: middle;
+      font-size: 0.86rem;
+    }
+
+    .members-table-view .family-pill,
+    .members-table-view .member-phone-badge {
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .members-table-view .member-father-cell {
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .members-table-view .member-address-cell {
+      max-width: 210px;
+      line-height: 1.4;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .member-actions-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: nowrap;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .member-actions-row .btn {
+      padding: 0.28rem 0.55rem !important;
+      font-size: 0.76rem !important;
+      font-weight: 700 !important;
+      white-space: nowrap;
     }
 
     /* Modal */
@@ -5514,16 +5563,16 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width:75px;text-align:center;">الكود</th>
-              <th>الاسم</th>
+              <th style="min-width:82px;text-align:center;">الكود</th>
+              <th style="min-width:155px;">الاسم</th>
               <th style="text-align:center;">المنطقة</th>
               <th style="text-align:center;">الأسرة</th>
               <th style="text-align:center;">الدفعة / الكلية</th>
               <th style="text-align:center;">النوع</th>
               <th style="text-align:center;">أب الاعتراف</th>
-              <th>العنوان السكني</th>
-              <th style="text-align:center;width:120px;">الموبايل</th>
-              <th style="text-align:center;width:190px;">الإجراءات والـ QR</th>
+              <th style="min-width:130px;">العنوان السكني</th>
+              <th style="text-align:center;min-width:115px;">الموبايل</th>
+              <th style="text-align:center;min-width:235px;">الإجراءات والـ QR</th>
             </tr>
           </thead>
           <tbody id="membersTableBody">
@@ -17814,7 +17863,7 @@
       if (countEl) countEl.textContent = list.length;
 
       if (list.length === 0) {
-        if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2.5rem;color:var(--text-muted);font-weight:700;">لا توجد نتائج مطابقة للتصفية الحالية.</td></tr>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:2.5rem;color:var(--text-muted);font-weight:700;">لا توجد نتائج مطابقة للتصفية الحالية.</td></tr>';
         if (cardsGrid) cardsGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--text-muted);font-weight:700;font-size:1.05rem;">لا توجد نتائج مطابقة للتصفية الحالية.</div>';
         return;
       }
@@ -17850,14 +17899,14 @@
               ${m.phone ? `<a href="tel:${m.phone}" class="member-phone-badge" title="اتصال هاتفي">${m.phone}</a>` : '<span style="color:var(--text-muted);font-size:0.82rem;">—</span>'}
             </td>
             <td style="text-align:center;">
-              <div style="display:inline-flex;align-items:center;gap:0.4rem;flex-wrap:wrap;justify-content:center;">
-                <button type="button" class="btn btn-sm btn-gold" onclick="openEditMemberModal('${m.id}')" style="padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;" title="تعديل بيانات المخدوم">
+              <div class="member-actions-row">
+                <button type="button" class="btn btn-sm btn-gold" onclick="openEditMemberModal('${m.id}')" title="تعديل بيانات المخدوم">
                   ✏️ تعديل
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary" onclick="openBrandedQrModal('${m.id}')" style="padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;" title="عرض وتحميل كارت الـ QR باللوجو والاسم">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="openBrandedQrModal('${m.id}')" title="عرض وتحميل كارت الـ QR باللوجو والاسم">
                   🪪 كارت QR
                 </button>
-                ${m.phone ? `<a href="https://wa.me/2${m.phone}" target="_blank" class="btn btn-whatsapp" style="padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;" title="مراسلة واتساب">💬 واتساب</a>` : ''}
+                ${m.phone ? `<a href="https://wa.me/2${m.phone}" target="_blank" class="btn btn-whatsapp" title="مراسلة واتساب">💬 واتساب</a>` : ''}
               </div>
             </td>
           `;
