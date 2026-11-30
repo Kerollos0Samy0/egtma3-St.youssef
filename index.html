@@ -5767,8 +5767,8 @@
         </div>
 
         <div style="display:flex;gap:0.55rem;align-items:center;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" id="btnToggleQuickEvalCard" onclick="toggleQuickEvalCard()" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.4);font-weight:800;" title="أسئلة التقييم السريع (6 محاور)">
-            📝 أسئلة التقييم (6 محاور)
+          <button type="button" class="btn btn-sm" id="btnToggleQuickEvalCard" onclick="toggleQuickEvalCard()" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.4);font-weight:800;" title="التقييم التفصيلي بالبنود الـ 16">
+            📝 التقييم التفصيلي (16 بند)
           </button>
           <button type="button" class="btn btn-sm btn-gold" id="btnScoreFamilyModal" title="رصد درجات الأسرة في يومها">
             ✍️ رصد تقييم أسرة
@@ -5830,20 +5830,20 @@
         </div>
       </div>
 
-      <!-- Interactive 6-Question Quick Evaluation Card -->
+      <!-- Interactive 16-Criteria Detailed Evaluation Card -->
       <div id="quickEvalQuestionsCard" class="members-filter-card" style="margin-bottom:1.25rem;padding:1rem 1.15rem;border:1px solid rgba(16,185,129,0.35);background:linear-gradient(180deg, rgba(16,185,129,0.06) 0%, rgba(15,23,42,0.4) 100%);">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;padding-bottom:0.65rem;border-bottom:1px solid var(--border);">
           <div>
             <h3 style="font-size:1.05rem;font-weight:800;color:#34d399;margin:0;display:flex;align-items:center;gap:0.4rem;">
-              <span>📝</span> استبيان التقييم السريع للأسر (6 أسئلة)
+              <span>📝</span> التقييم التفصيلي العادل للأسر (كل الـ 16 بند اليدوي + الحضور التلقائي)
             </h3>
             <p style="font-size:0.78rem;color:var(--text-muted);margin:0.2rem 0 0;">
-              جاوب على الـ 6 أسئلة لكل أسرة (من 10)، وبعدها تقدر تنسخ الإجابات أو تطبقها مباشرة على التقييم والترتيب.
+              قيّم كل بند لوحده لكل أسرة (من 0 إلى 10) علشان محدش يتظلم، والإجمالي بيتحسب لحظياً من 180.
             </p>
           </div>
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm" onclick="copyQuickEvalAnswers()" style="background:rgba(59,130,246,0.16);color:#60a5fa;border:1px solid rgba(59,130,246,0.4);font-weight:700;">
-              📋 نسخ الإجابات
+              📋 نسخ التقييم التفصيلي
             </button>
             <button type="button" class="btn btn-sm btn-gold" onclick="applyQuickEvalToScores()" style="font-weight:800;">
               💾 تطبيق وحفظ النتيجة
@@ -5853,8 +5853,11 @@
             </button>
           </div>
         </div>
-        <div id="quickEvalQuestionsGrid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(310px, 1fr));gap:0.85rem;">
+        <div id="quickEvalQuestionsGrid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:0.75rem;">
           <!-- Rendered dynamically by JS -->
+        </div>
+        <div id="quickEvalLiveTotals" style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:0.65rem;">
+          <!-- Live totals rendered by JS -->
         </div>
       </div>
 
@@ -23460,44 +23463,44 @@
     }
 
     // ==============================================
-    // QUICK 6-QUESTION FAMILY EVALUATION WIDGET
+    // DETAILED 16-CRITERIA FAMILY EVALUATION WIDGET
     // ==============================================
-    const QUICK_EVAL_QUESTIONS = [
+    const DETAILED_EVAL_STAGES = [
       {
-        id: 'q1',
-        title: '1️⃣ قبل اليوم (التحضير + الإنفيشن + الافتقاد)',
-        desc: 'تسليم الاسكريبت يوم الجمعة، الدعاية قبل 48 ساعة، وافتقاد الموبايل.',
-        keys: ['prep', 'invitation', 'phoneVisitation']
+        stage: 'المرحلة 1: قبل اليوم',
+        items: [
+          { key: 'prep', label: '📝 التحضير (الجمعة قبل الشرح)', desc: 'تسليم الاسكريبت للأمناء في ميعاده يوم الجمعة.' },
+          { key: 'spiritualContent', label: '✝️ المحتوى الروحي', desc: 'عمق الرسالة الروحية ومناسبتها وتطبيقها العملي.' },
+          { key: 'invitation', label: '💌 الإنفيشن والدعاية المسبقة', desc: 'نشر البوستر قبل 48 ساعة ومراسلة شباب الأسرة.' },
+          { key: 'phoneVisitation', label: '📞 افتقاد الموبايل', desc: 'مكالمات الافتقاد المسجلة للغائبين والمنقطعين.' }
+        ]
       },
       {
-        id: 'q2',
-        title: '2️⃣ الروحانية والتفاعل (المحتوى + الآية + وسيلة الإيضاح)',
-        desc: 'عمق الرسالة الروحية، حفظ آية اليوم، ووسيلة الإيضاح والتفاعل.',
-        keys: ['spiritualContent', 'verseMemorization', 'visualAid']
+        stage: 'المرحلة 2: التجهيز والانطلاق',
+        items: [
+          { key: 'decor', label: '🎨 الديكور', desc: 'جمال وتميز ديكور المدخل والمسرح واللمسة الفنية.' },
+          { key: 'punctuality', label: '⏰ الالتزام بالمواعيد', desc: 'البدء والانتهاء في الميعاد المحدد بالدقيقة.' }
+        ]
       },
       {
-        id: 'q3',
-        title: '3️⃣ إدارة اليوم (المواعيد + الترتيب + الترابط)',
-        desc: 'الالتزام بالميعاد بالدقيقة، انسياب الفقرات، وربط الترانيم بالكلمة.',
-        keys: ['punctuality', 'flow', 'linkage']
+        stage: 'المرحلة 3: أثناء فقرات اليوم',
+        items: [
+          { key: 'flow', label: '🔄 ترتيب وانسياب الفقرات', desc: 'تسلسل منطقي وعدم وجود وقت ميت بين الفقرات.' },
+          { key: 'linkage', label: '🔗 ربط الفقرات ببعض', desc: 'انسيابية وربط موضوعي ذكي بين الترانيم والكلمة.' },
+          { key: 'youthInvolvement', label: '🎙️ إشراك شباب الأسرة', desc: 'نسبة تقديم وشرح شباب الأسرة للفقرات بأنفسهم.' },
+          { key: 'verseMemorization', label: '📖 آية نحفظها في اليوم', desc: 'حفظ وترديد آية اليوم وتطبيقها الروحي.' },
+          { key: 'visualAid', label: '💡 وسيلة الإيضاح والتفاعل', desc: 'وسيلة بصرية أو عملية تفاعلية تثبت الهدف.' },
+          { key: 'themedGame', label: '🎯 لعبة بهدف مرتبط باليوم', desc: 'مسابقة أو لعبة تخدم رسالة ومعنى اليوم.' },
+          { key: 'inboxDistribution', label: '📬 توزيع الإنبوكس', desc: 'تسليم وتوزيع الإنبوكس ورسائل التشجيع.' },
+          { key: 'mediaCapture', label: '📸🎥 صور وفيديو خلال اليوم', desc: 'توثيق الفقرات وتصوير لقطات وريلز مميزة.' }
+        ]
       },
       {
-        id: 'q4',
-        title: '4️⃣ الشباب واللعبة (إشراك الشباب + لعبة بهدف)',
-        desc: 'مشاركة شباب الأسرة في التقديم والشرح، ولعبة تخدم هدف اليوم.',
-        keys: ['youthInvolvement', 'themedGame']
-      },
-      {
-        id: 'q5',
-        title: '5️⃣ الشكل والنظام (الديكور + الإنبوكس + الاستقبال والنظافة)',
-        desc: 'جمال الديكور، توزيع الإنبوكس، والاستقبال وتسليم القاعة نظيفة.',
-        keys: ['decor', 'inboxDistribution', 'receptionAndCleaning']
-      },
-      {
-        id: 'q6',
-        title: '6️⃣ التوثيق والميديا (صور/ريلز + الصورة الجماعية)',
-        desc: 'تغطية اليوم بالصور والفيديو + الصورة الجماعية في الختام.',
-        keys: ['mediaCapture', 'groupPhoto']
+        stage: 'المرحلة 4: الختام',
+        items: [
+          { key: 'groupPhoto', label: '👨‍👩‍👧‍👦 صورة جماعية لليوم', desc: 'صورة تذكارية تجمع الحضور والخدام في الختام.' },
+          { key: 'receptionAndCleaning', label: '🚪🧹 الاستقبال وتسليم القاعة', desc: 'استقبال بشوش + تسليم القاعة نظيفة للأمناء.' }
+        ]
       }
     ];
 
@@ -23513,38 +23516,79 @@
       const families = ['ألفا', 'طير انت', 'غُصن'];
       const scoresObj = (appData.familyEvaluations && appData.familyEvaluations.scores) || {};
 
-      grid.innerHTML = QUICK_EVAL_QUESTIONS.map(q => {
-        const famRows = families.map(fName => {
-          const fs = scoresObj[fName] || {};
-          const avg = q.keys.reduce((s, k) => s + (fs[k] !== undefined ? Number(fs[k]) : 8.5), 0) / q.keys.length;
-          const val = Math.round(avg * 10) / 10;
-          const inputId = `qe_${q.id}_${fName}`;
-          return `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.35rem 0.5rem;background:rgba(255,255,255,0.03);border-radius:8px;">
-              <span style="font-size:0.84rem;font-weight:800;color:var(--text-main);min-width:64px;">${fName}</span>
-              <div style="display:flex;align-items:center;gap:0.3rem;">
-                <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 10)" style="padding:0.12rem 0.4rem;font-size:0.72rem;border:1px solid var(--border);">10</button>
-                <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 8.5)" style="padding:0.12rem 0.4rem;font-size:0.72rem;border:1px solid var(--border);">8.5</button>
-                <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 7)" style="padding:0.12rem 0.4rem;font-size:0.72rem;border:1px solid var(--border);">7</button>
-                <input type="number" id="${inputId}" class="form-control quick-eval-input" data-qid="${q.id}" data-family="${fName}" min="0" max="10" step="0.5" value="${val}" style="width:62px;text-align:center;padding:0.2rem 0.3rem;font-size:0.84rem;font-weight:800;">
+      let html = '';
+      let num = 1;
+      DETAILED_EVAL_STAGES.forEach(st => {
+        st.items.forEach(item => {
+          const famRows = families.map(fName => {
+            const fs = scoresObj[fName] || {};
+            const val = fs[item.key] !== undefined ? Number(fs[item.key]) : 8.5;
+            const inputId = `qe_${item.key}_${fName}`;
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;padding:0.28rem 0.45rem;background:rgba(255,255,255,0.03);border-radius:8px;">
+                <span style="font-size:0.82rem;font-weight:800;color:var(--text-main);min-width:58px;">${fName}</span>
+                <div style="display:flex;align-items:center;gap:0.22rem;">
+                  <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 10)" style="padding:0.1rem 0.35rem;font-size:0.7rem;border:1px solid var(--border);">10</button>
+                  <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 8.5)" style="padding:0.1rem 0.35rem;font-size:0.7rem;border:1px solid var(--border);">8.5</button>
+                  <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 7)" style="padding:0.1rem 0.35rem;font-size:0.7rem;border:1px solid var(--border);">7</button>
+                  <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 5)" style="padding:0.1rem 0.35rem;font-size:0.7rem;border:1px solid var(--border);">5</button>
+                  <button type="button" class="btn btn-sm" onclick="setQuickEvalPreset('${inputId}', 0)" style="padding:0.1rem 0.35rem;font-size:0.7rem;border:1px solid var(--border);color:var(--accent-rose);">0</button>
+                  <input type="number" id="${inputId}" class="form-control quick-eval-input" data-key="${item.key}" data-family="${fName}" min="0" max="10" step="0.5" value="${val}" oninput="updateQuickEvalLiveTotals()" style="width:56px;text-align:center;padding:0.18rem 0.25rem;font-size:0.82rem;font-weight:800;">
+                </div>
               </div>
+            `;
+          }).join('');
+
+          html += `
+            <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:0.75rem;display:flex;flex-direction:column;gap:0.4rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+                <span style="font-size:0.86rem;font-weight:800;color:var(--accent-gold);">${num}. ${item.label}</span>
+                <span style="font-size:0.68rem;color:var(--text-muted);background:rgba(255,255,255,0.05);padding:0.1rem 0.4rem;border-radius:6px;">${st.stage.split(':')[0]}</span>
+              </div>
+              <div style="font-size:0.73rem;color:var(--text-muted);line-height:1.4;">${item.desc}</div>
+              <div style="display:flex;flex-direction:column;gap:0.28rem;margin-top:0.15rem;">${famRows}</div>
             </div>
           `;
-        }).join('');
+          num++;
+        });
+      });
+      grid.innerHTML = html;
+      updateQuickEvalLiveTotals();
+    }
 
-        return `
-          <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:0.85rem;display:flex;flex-direction:column;gap:0.5rem;">
-            <div style="font-size:0.9rem;font-weight:800;color:var(--accent-gold);">${q.title}</div>
-            <div style="font-size:0.75rem;color:var(--text-muted);line-height:1.45;">${q.desc}</div>
-            <div style="display:flex;flex-direction:column;gap:0.35rem;margin-top:0.2rem;">${famRows}</div>
+    function updateQuickEvalLiveTotals() {
+      const box = document.getElementById('quickEvalLiveTotals');
+      if (!box) return;
+      const families = ['ألفا', 'طير انت', 'غُصن'];
+      const scoresObj = (appData.familyEvaluations && appData.familyEvaluations.scores) || {};
+      const rows = families.map(fName => {
+        let manual = 0;
+        document.querySelectorAll(`.quick-eval-input[data-family="${fName}"]`).forEach(inp => {
+          manual += Math.max(0, Math.min(10, parseFloat(inp.value) || 0));
+        });
+        const fs = scoresObj[fName] || {};
+        const att = (Number(fs.hostAttendance) || 0) + (Number(fs.otherAttendance) || 0);
+        const total = Math.round((manual + att) * 10) / 10;
+        return { fName, manual: Math.round(manual * 10) / 10, att: Math.round(att * 10) / 10, total };
+      }).sort((a, b) => b.total - a.total);
+
+      box.innerHTML = rows.map((r, i) => `
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:0.55rem 0.75rem;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:0.9rem;font-weight:900;color:var(--text-main);">${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} ${r.fName}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">يدوي: ${r.manual}/160 + حضور: ${r.att}/20</div>
           </div>
-        `;
-      }).join('');
+          <div style="font-size:1.1rem;font-weight:900;color:var(--accent-gold);">${r.total} <small style="font-size:0.72rem;color:var(--text-muted);">/ 180</small></div>
+        </div>
+      `).join('');
     }
 
     function setQuickEvalPreset(inputId, val) {
       const el = document.getElementById(inputId);
-      if (el) el.value = val;
+      if (el) {
+        el.value = val;
+        updateQuickEvalLiveTotals();
+      }
     }
 
     function applyQuickEvalToScores() {
@@ -23552,37 +23596,39 @@
       if (!appData.familyEvaluations.scores) appData.familyEvaluations.scores = {};
       const inputs = document.querySelectorAll('.quick-eval-input');
       inputs.forEach(inp => {
-        const qid = inp.getAttribute('data-qid');
+        const key = inp.getAttribute('data-key');
         const fam = inp.getAttribute('data-family');
         const val = Math.max(0, Math.min(10, parseFloat(inp.value) || 0));
-        const qDef = QUICK_EVAL_QUESTIONS.find(q => q.id === qid);
-        if (!qDef || !fam) return;
+        if (!key || !fam) return;
         if (!appData.familyEvaluations.scores[fam]) appData.familyEvaluations.scores[fam] = {};
-        qDef.keys.forEach(k => {
-          appData.familyEvaluations.scores[fam][k] = val;
-        });
+        appData.familyEvaluations.scores[fam][key] = val;
       });
       if (typeof saveLocalData === 'function') saveLocalData();
       if (typeof syncFamilyScoresToCloud === 'function') syncFamilyScoresToCloud();
       renderFamilyScoresSection();
-      if (typeof showToast === 'function') showToast('✅ تم حفظ وتطبيق درجات الـ 6 أسئلة على ترتيب الأسر!');
+      if (typeof showToast === 'function') showToast('✅ تم حفظ وتطبيق درجات الـ 16 بند على ترتيب الأسر!');
     }
 
     function copyQuickEvalAnswers() {
       const families = ['ألفا', 'طير انت', 'غُصن'];
-      const lines = ['📊 إجابات تقييم الأسر (6 محاور — من 10):', ''];
-      QUICK_EVAL_QUESTIONS.forEach(q => {
-        const parts = families.map(fName => {
-          const el = document.getElementById(`qe_${q.id}_${fName}`);
-          return `${fName}: ${el ? el.value : '-'}/10`;
+      const lines = ['📊 التقييم التفصيلي للأسر (16 بند — من 10):', ''];
+      let idx = 1;
+      DETAILED_EVAL_STAGES.forEach(st => {
+        lines.push(`【${st.stage}】`);
+        st.items.forEach(item => {
+          const parts = families.map(fName => {
+            const el = document.getElementById(`qe_${item.key}_${fName}`);
+            return `${fName}: ${el ? el.value : '-'}/10`;
+          });
+          lines.push(`${idx}. ${item.label} -> ${parts.join(' | ')}`);
+          idx++;
         });
-        lines.push(`${q.title}`);
-        lines.push(`   ${parts.join(' | ')}`);
+        lines.push('');
       });
       const text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          if (typeof showToast === 'function') showToast('📋 تم نسخ الإجابات! الصقها في الشات لنحسب النتيجة النهائية.');
+          if (typeof showToast === 'function') showToast('📋 تم نسخ الـ 16 بند! الصقهم في الشات لو حابب نراجعهم سوا.');
         });
       }
     }
