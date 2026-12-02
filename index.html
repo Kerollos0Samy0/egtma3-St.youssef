@@ -5739,7 +5739,8 @@
               <th>المرحلة الدراسية</th>
               <th>الأسرة</th>
               <th>الرتبة</th>
-              <th style="text-align:center;">مرات الحضور</th>
+              <th style="text-align:center;white-space:nowrap;">الاجتماعات الأساسية</th>
+              <th style="text-align:center;white-space:nowrap;">اجتماعات الأسر</th>
               <th style="text-align:center;">إجمالي النقاط</th>
               <th style="text-align:center;width:170px;">إجراءات</th>
             </tr>
@@ -25045,11 +25046,18 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
         const rank = getMemberRank(total);
         const mtypeVal = document.getElementById('pointsMeetingTypeFilter')?.value || 'all';
         let attendances = 0;
+        let mainAttendances = 0;
+        let familyAttendances = 0;
         if (appData.sessions) {
           appData.sessions.forEach(sess => {
             const matchType = (mtypeVal === 'all' || sess.meetingType === mtypeVal);
             if (matchType && sess.attendees && sess.attendees.some(a => a.memberId === m.id)) {
               attendances++;
+              if (isFamilySession(sess)) {
+                familyAttendances++;
+              } else {
+                mainAttendances++;
+              }
             }
           });
         }
@@ -25059,6 +25067,8 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
           totalPoints: total,
           rank: rank,
           attendances: attendances,
+          mainAttendances: mainAttendances,
+          familyAttendances: familyAttendances,
           displayStage: stage
         };
       });
@@ -25151,7 +25161,7 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
       if (tabCountPill) tabCountPill.textContent = list.length;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">لا توجد نتائج مطابقة لبحثك.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--text-muted);">لا توجد نتائج مطابقة لبحثك.</td></tr>`;
         return;
       }
 
@@ -25175,8 +25185,11 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
                 ${m.rank.icon} ${m.rank.title}
               </span>
             </td>
-            <td style="text-align:center;font-weight:800;color:var(--accent-emerald);">
-              ${m.attendances} <span style="font-size:0.75rem;font-weight:400;color:var(--text-muted);">لقاء</span>
+            <td style="text-align:center;font-weight:800;color:var(--accent-emerald);white-space:nowrap;">
+              ${m.mainAttendances} <span style="font-size:0.75rem;font-weight:400;color:var(--text-muted);">لقاء</span>
+            </td>
+            <td style="text-align:center;font-weight:800;color:#60a5fa;white-space:nowrap;">
+              ${m.familyAttendances} <span style="font-size:0.75rem;font-weight:400;color:var(--text-muted);">لقاء</span>
             </td>
             <td style="text-align:center;">
               <span class="points-badge-lg">
@@ -25219,7 +25232,7 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
                 </div>
                 <div class="points-mcard-score">
                   <span class="points-badge-lg">⭐ ${m.totalPoints}</span>
-                  <small style="font-size:0.72rem;color:var(--text-muted);display:block;margin-top:2px;">${m.attendances} لقاء</small>
+                  <small style="font-size:0.72rem;color:var(--text-muted);display:block;margin-top:2px;">${m.mainAttendances} أساسي • ${m.familyAttendances} أسرة</small>
                 </div>
               </div>
               <div class="points-mcard-bottom">
