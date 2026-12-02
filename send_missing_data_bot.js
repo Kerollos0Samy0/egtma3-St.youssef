@@ -230,18 +230,27 @@ async function main() {
     return;
   }
 
-  console.log('اختر وضع التشغيل:');
-  console.log('1. إرسال رسالة تجربة لرقمك الأول (للمعاينة)');
-  console.log('2. بدء الإرسال الفعلي لكل الأعضاء المستهدفين');
-  console.log('0. خروج');
-
-  const choice = await ask('\nاختيارك [1/2/0]: ');
-  if (choice === '0' || !choice) return;
-
+  const args = process.argv.slice(2);
+  const testFlagIdx = args.indexOf('--test');
+  let choice = '';
   let testPhone = '';
-  if (choice === '1') {
-    testPhone = await ask('اكتب رقم الواتساب للتجربة (مثال 01200093605): ');
-    if (!testPhone) return;
+
+  if (testFlagIdx !== -1 && args[testFlagIdx + 1]) {
+    choice = '1';
+    testPhone = args[testFlagIdx + 1];
+  } else {
+    console.log('اختر وضع التشغيل:');
+    console.log('1. إرسال رسالة تجربة لرقمك الأول (للمعاينة)');
+    console.log('2. بدء الإرسال الفعلي لكل الأعضاء المستهدفين');
+    console.log('0. خروج');
+
+    choice = await ask('\nاختيارك [1/2/0]: ');
+    if (choice === '0' || !choice) return;
+
+    if (choice === '1') {
+      testPhone = await ask('اكتب رقم الواتساب للتجربة (مثال 01200093605): ');
+      if (!testPhone) return;
+    }
   }
 
   console.log('\n⏳ جاري فتح واتساب ويب...');
