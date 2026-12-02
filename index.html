@@ -18770,7 +18770,7 @@
     }
 
     function getFamilyClass(str) {
-      if (!str) return 'family-unassigned';
+      if (!str || str.includes('لم تحدد') || str.includes('غير محدد')) return 'family-unassigned';
       if (str.includes('ألفا') || str.includes('الفا')) return 'family-alpha';
       if (str.includes('طير انت')) return 'family-teer';
       if (str.includes('غُصن') || str.includes('غصن')) return 'family-ghosn';
