@@ -51,6 +51,7 @@ function getMissingFields(m) {
   if (!m.father || !m.father.trim()) missing.push('✝️ اسم أب الاعتراف');
   if (!m.college || !m.college.trim()) missing.push('🎓 الكلية / التخصص أو الوظيفة');
   if (!m.areaGroup || m.areaGroup === 'غير محدد') missing.push('📍 المنطقة السكنية والشارع');
+  if (!m.lat || !m.lng) missing.push('🗺️ تحديد موقع المنزل على الخريطة (GPS)');
   return missing;
 }
 

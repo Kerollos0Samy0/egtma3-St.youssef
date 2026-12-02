@@ -218,6 +218,16 @@
           <input type="tel" id="fPhone" class="form-control" placeholder="01xxxxxxxxx">
         </div>
 
+        <div class="field">
+          <label>📍 موقع المنزل على الخريطة (GPS) <span id="tagLocation"></span></label>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" onclick="captureGpsLocation()" id="btnCaptureGps" style="background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.45);border-radius:10px;padding:0.55rem 0.9rem;font-weight:800;font-size:0.86rem;cursor:pointer;">
+              📍 تحديد موقعي الحالي (GPS)
+            </button>
+            <span id="gpsPreviewText" style="font-size:0.8rem;color:var(--muted);">لم يتم تحديد الموقع بعد</span>
+          </div>
+        </div>
+
         <button type="submit" class="btn-submit" id="btnSave">✅ حفظ البيانات</button>
         <div id="statusBox" class="status-box"></div>
       </form>
@@ -238,6 +248,9 @@
 
     let allMembers = [];
     let currentMember = null;
+    let capturedLat = null;
+    let capturedLng = null;
+    let capturedAcc = null;
 
     const AREA_LABELS = {
       A: 'منطقة A',
@@ -344,6 +357,48 @@
       setTag('tagAddress', !!addr);
 
       document.getElementById('fPhone').value = m.phone || '';
+
+      capturedLat = m.lat || null;
+      capturedLng = m.lng || null;
+      capturedAcc = m.locationAccuracy || null;
+      const hasLoc = !!(capturedLat && capturedLng);
+      setTag('tagLocation', hasLoc);
+      const gpsText = document.getElementById('gpsPreviewText');
+      if (gpsText) {
+        gpsText.innerHTML = hasLoc
+          ? `<a href="https://maps.google.com/?q=${capturedLat},${capturedLng}" target="_blank" style="color:var(--emerald);text-decoration:underline;">✅ مسجل (${Number(capturedLat).toFixed(4)}, ${Number(capturedLng).toFixed(4)})</a>`
+          : 'اضغط الزر وأنت في البيت لتحديد الموقع تلقائياً';
+      }
+    }
+
+    function captureGpsLocation() {
+      const btn = document.getElementById('btnCaptureGps');
+      const gpsText = document.getElementById('gpsPreviewText');
+      if (!navigator.geolocation) {
+        if (gpsText) gpsText.textContent = '❌ المتصفح لا يدعم تحديد الموقع';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري تحديد الموقع...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          capturedLat = pos.coords.latitude;
+          capturedLng = pos.coords.longitude;
+          capturedAcc = Math.round(pos.coords.accuracy || 0);
+          setTag('tagLocation', true);
+          if (gpsText) {
+            gpsText.innerHTML = `<a href="https://maps.google.com/?q=${capturedLat},${capturedLng}" target="_blank" style="color:var(--emerald);text-decoration:underline;">✅ تم الالتقاط (دقة ${capturedAcc}م) — اضغط حفظ البيانات</a>`;
+          }
+          btn.disabled = false;
+          btn.textContent = '🔄 تحديث الموقع';
+        },
+        () => {
+          if (gpsText) gpsText.textContent = '❌ تعذر الحصول على الموقع — تأكد من تفعيل GPS والسماح للمتصفح';
+          btn.disabled = false;
+          btn.textContent = '📍 تحديد موقعي الحالي (GPS)';
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
     }
 
     function onFatherChange() {
@@ -397,6 +452,21 @@
           target.area = address;
         }
         if (phone) target.phone = phone;
+        if (capturedLat && capturedLng) {
+          target.lat = capturedLat;
+          target.lng = capturedLng;
+          if (capturedAcc) target.locationAccuracy = capturedAcc;
+          target.locationUpdatedAt = new Date().toISOString();
+          await db.collection('location_submissions').doc(target.id).set({
+            memberId: target.id,
+            memberName: target.name,
+            memberPhone: target.phone || '',
+            lat: capturedLat,
+            lng: capturedLng,
+            accuracy: capturedAcc || 0,
+            updatedAt: new Date().toISOString()
+          });
+        }
 
         await docRef.set({
           members: members,
