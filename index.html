@@ -844,6 +844,12 @@
     .family-unassigned { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border-color: rgba(148, 163, 184, 0.3); }
     .family-revive { background: rgba(14, 165, 233, 0.2); color: #38bdf8; border-color: rgba(14, 165, 233, 0.4); font-weight: 800; }
     .family-one-heart { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.4); font-weight: 800; }
+    .family-alpha { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); font-weight: 800; }
+    .family-teer { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); font-weight: 800; }
+    .family-ghosn { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.45); font-weight: 800; }
+    .family-media { background: rgba(236, 72, 153, 0.2); color: #f472b6; border-color: rgba(236, 72, 153, 0.4); font-weight: 800; }
+    .family-activities { background: rgba(249, 115, 22, 0.2); color: #fb923c; border-color: rgba(249, 115, 22, 0.4); font-weight: 800; }
+    .family-visitation { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; border-color: rgba(20, 184, 166, 0.4); font-weight: 800; }
     .subfam-checkbox-label {
       display: inline-flex;
       align-items: center;
@@ -18769,8 +18775,15 @@
 
     function getFamilyClass(str) {
       if (!str) return 'family-unassigned';
+      if (str.includes('ألفا') || str.includes('الفا')) return 'family-alpha';
+      if (str.includes('طير انت')) return 'family-teer';
+      if (str.includes('غُصن') || str.includes('غصن')) return 'family-ghosn';
+      if (str.includes('أمناء')) return 'family-leaders';
       if (str.includes('Revive')) return 'family-revive';
       if (str.includes('قلب واحد')) return 'family-one-heart';
+      if (str.includes('الميديا')) return 'family-media';
+      if (str.includes('الأنشطة')) return 'family-activities';
+      if (str.includes('الافتقاد')) return 'family-visitation';
       if (str.includes('خدام')) return 'family-servants';
       if (str.includes('A') || str.includes('أ')) return 'family-a';
       if (str.includes('B') || str.includes('ب')) return 'family-b';
@@ -25179,7 +25192,7 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
               <div style="font-size:0.75rem;color:var(--text-muted);">${m.id} | ${m.phone || 'بدون هاتف'}</div>
             </td>
             <td><span class="family-pill" style="font-size:0.75rem;">${m.displayStage}</span></td>
-            <td><span class="family-pill ${getFamilyClass(m.family)}" style="font-size:0.75rem;">${m.family}</span></td>
+            <td><span class="family-pill ${getFamilyClass(getMemberMainFamily(m))}" style="font-size:0.75rem;">${getMemberMainFamily(m)}</span></td>
             <td>
               <span class="rank-tier-pill" style="background:${m.rank.bg};color:${m.rank.color};border:1px solid ${m.rank.border};">
                 ${m.rank.icon} ${m.rank.title}
