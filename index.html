@@ -19435,14 +19435,14 @@
 
     function autoSelectNearestSession() {
       if (!appData.sessions || appData.sessions.length === 0) return;
-      const todayStr = new Date().toISOString().split('T')[0];
-      const nowHours = new Date().getHours();
-      const nowMins = new Date().getMinutes();
-      const currentMinutes = nowHours * 60 + nowMins;
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
       // Filter for weekly meetings by default so user begins on a weekly session
-      const weeklySessions = appData.sessions.filter(s => !isFamilySession(s));
-      const pool = weeklySessions.length > 0 ? weeklySessions : appData.sessions;
+      const weeklySessions = appData.sessions.filter(s => s && s.date && !isFamilySession(s));
+      const pool = weeklySessions.length > 0 ? weeklySessions : appData.sessions.filter(s => s && s.date);
+      if (pool.length === 0) return;
 
       // 1. Check if there are sessions for today
       const todaySessions = pool.filter(s => s.date === todayStr);
@@ -19450,7 +19450,7 @@
         currentSessionId = todaySessions[0].id;
         return;
       } else if (todaySessions.length > 1) {
-        // e.g. Wednesday has Tasbeha (7:00 PM = 19:00 = 1140 min) and Bible (8:00 PM = 20:00 = 1200 min)
+        // e.g. Wednesday has Tasbeha (7:00 PM = 1140 min) and Bible (8:00 PM = 1200 min)
         if (currentMinutes >= 1185) { // 7:45 PM or later
           const bibleSess = todaySessions.find(s => s.meetingType === 'bible') || todaySessions[1];
           currentSessionId = bibleSess.id;
@@ -19461,17 +19461,18 @@
         return;
       }
 
-      // 2. Otherwise find the closest upcoming session
-      const upcoming = appData.sessions.filter(s => s.date >= todayStr);
-      if (upcoming.length > 0) {
-        currentSessionId = upcoming[0].id;
-        return;
-      }
-
-      // 3. Fallback to first session
-      if (appData.sessions && appData.sessions.length > 0) {
-        currentSessionId = appData.sessions[0].id;
-      }
+      // 2. Otherwise pick the session with the nearest date to today (preferring upcoming on ties)
+      const todayMs = new Date(todayStr + 'T12:00:00Z').getTime();
+      const sorted = [...pool].sort((a, b) => {
+        const da = Math.abs(new Date(a.date + 'T12:00:00Z').getTime() - todayMs);
+        const db = Math.abs(new Date(b.date + 'T12:00:00Z').getTime() - todayMs);
+        if (da !== db) return da - db;
+        const aUpcoming = a.date >= todayStr ? 0 : 1;
+        const bUpcoming = b.date >= todayStr ? 0 : 1;
+        if (aUpcoming !== bUpcoming) return aUpcoming - bUpcoming;
+        return a.date.localeCompare(b.date);
+      });
+      currentSessionId = sorted[0].id;
     }
 
     function renderActiveSessionSelectOptions() {
@@ -24173,6 +24174,7 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
 
     // Init App
     loadLocalData();
+    autoSelectNearestSession();
     initFirebase();
     syncWithServer();
     initCameras();
