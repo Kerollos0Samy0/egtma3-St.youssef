@@ -24855,10 +24855,22 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
     }
 
     function getMemberTotalPoints(memberId) {
-      if (!appData.pointsLog) return 0;
-      return appData.pointsLog
-        .filter(p => p.memberId === memberId)
-        .reduce((sum, p) => sum + (Number(p.points) || 0), 0);
+      let attendancePts = 0;
+      if (Array.isArray(appData.sessions)) {
+        appData.sessions.forEach(sess => {
+          if (sess && !isFamilySession(sess) && Array.isArray(sess.attendees)) {
+            if (sess.attendees.some(a => a.memberId === memberId)) {
+              attendancePts += 10;
+            }
+          }
+        });
+      }
+      const manualPts = Array.isArray(appData.pointsLog)
+        ? appData.pointsLog
+            .filter(p => p.memberId === memberId && p.category !== 'attendance')
+            .reduce((sum, p) => sum + (Number(p.points) || 0), 0)
+        : 0;
+      return attendancePts + manualPts;
     }
 
     function syncAllMemberPoints() {
@@ -24899,10 +24911,10 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
       const sessDate = session.date || new Date().toISOString().split('T')[0];
       const sessId = session.id || 'SES';
 
-      const alreadyAwarded = appData.pointsLog.some(p => 
-        p.memberId === member.id && 
-        p.category === 'attendance' && 
-        (p.reason.includes(sessId) || p.date === sessDate)
+      const alreadyAwarded = appData.pointsLog.some(p =>
+        p.memberId === member.id &&
+        p.category === 'attendance' &&
+        (p.sessionId === sessId || (p.reason && p.reason.includes(sessId)))
       );
 
       if (!alreadyAwarded) {
@@ -24910,9 +24922,10 @@ ${winner.notes ? '💬 كلمة الأمناء: ' + winner.notes + '\n' : ''}
           id: 'PT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
           memberId: member.id,
           memberName: member.name,
+          sessionId: sessId,
           points: 10,
           category: 'attendance',
-          reason: `حضور لقاء ${session.title || sessId}`,
+          reason: `حضور لقاء ${session.title || sessId} (${sessId})`,
           servant: currentServantRole ? ROLES[currentServantRole]?.badgeName : 'تسجيل الباركود',
           date: sessDate,
           time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
