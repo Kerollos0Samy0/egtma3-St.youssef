@@ -16,6 +16,10 @@
     {
       "source": "/loc",
       "destination": "/location.html"
+    },
+    {
+      "source": "/complete",
+      "destination": "/complete.html"
     }
   ]
 }

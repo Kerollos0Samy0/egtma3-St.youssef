@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استكمال البيانات — اجتماع يوسف الصديق للشباب</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: rgba(255, 255, 255, 0.1);
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 1.25rem 1rem 2.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .wrap { width: 100%; max-width: 560px; }
+    .header {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+    .header img { width: 64px; height: 64px; margin-bottom: 0.4rem; }
+    .header h1 { font-size: 1.35rem; font-weight: 900; color: var(--gold); margin: 0; }
+    .header p { font-size: 0.85rem; color: var(--muted); margin: 0.25rem 0 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .member-banner {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .member-banner strong { font-size: 1.05rem; color: var(--gold); }
+    .badge-missing {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.18);
+      color: var(--rose);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      margin-right: 0.35rem;
+    }
+    .badge-ok {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin-right: 0.35rem;
+    }
+    .field { margin-bottom: 0.95rem; }
+    .field label {
+      display: flex;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    .form-control {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--gold); }
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      border: none;
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .status-ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+    }
+    .status-err {
+      display: block;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: var(--rose);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <img src="/Logo.svg" alt="Logo" onerror="this.style.display='none'">
+      <h1>استكمال البيانات الشخصية</h1>
+      <p>اجتماع يوسف الصديق للشباب — كنيسة السيدة العذراء مريم بالقناطر الخيرية</p>
+    </div>
+
+    <div class="card">
+      <div id="loadingBox" style="text-align:center;padding:2rem;color:var(--muted);font-weight:700;">
+        ⏳ جاري تحميل بياناتك...
+      </div>
+
+      <div id="pickerBox" style="display:none;">
+        <div class="field">
+          <label>ابحث عن اسمك لتعديل/استكمال بياناتك:</label>
+          <input type="text" id="memberSearchInput" class="form-control" placeholder="اكتب اسمك أو رقم تليفونك..." oninput="filterMemberPicker()">
+        </div>
+        <div id="memberPickerResults" style="display:flex;flex-direction:column;gap:0.4rem;max-height:260px;overflow-y:auto;"></div>
+      </div>
+
+      <form id="completeForm" style="display:none;" onsubmit="saveMemberData(event)">
+        <div class="member-banner">
+          <div>
+            <strong id="bannerName">—</strong>
+            <div id="bannerSub" style="font-size:0.78rem;color:var(--muted);margin-top:0.15rem;">—</div>
+          </div>
+          <span id="bannerId" style="font-family:monospace;font-weight:900;color:var(--gold);background:rgba(245,158,11,0.15);padding:0.2rem 0.6rem;border-radius:8px;">—</span>
+        </div>
+
+        <div class="field">
+          <label>📅 تاريخ الميلاد <span id="tagBirth"></span></label>
+          <input type="date" id="fBirth" class="form-control">
+        </div>
+
+        <div class="field">
+          <label>✝️ أب الاعتراف <span id="tagFather"></span></label>
+          <select id="fFather" class="form-control" onchange="onFatherChange()">
+            <option value="">— اختر أب الاعتراف —</option>
+            <option value="ابونا إيساك">ابونا إيساك</option>
+            <option value="ابونا متياس">ابونا متياس</option>
+            <option value="ابونا اباكير">ابونا اباكير</option>
+            <option value="ابونا اسحق">ابونا اسحق</option>
+            <option value="ابونا كيرلس">ابونا كيرلس</option>
+            <option value="ابونا دانييل">ابونا دانييل</option>
+            <option value="ابونا تادرس">ابونا تادرس</option>
+            <option value="ابونا دافيد">ابونا دافيد</option>
+            <option value="ابونا يوساب">ابونا يوساب</option>
+            <option value="كاهن آخر">كاهن آخر</option>
+          </select>
+          <input type="text" id="fFatherCustom" class="form-control" placeholder="اكتب اسم أب الاعتراف..." style="display:none;margin-top:0.4rem;">
+        </div>
+
+        <div class="field">
+          <label>🎓 الكلية / التخصص / الوظيفة <span id="tagCollege"></span></label>
+          <input type="text" id="fCollege" class="form-control" placeholder="مثال: هندسة شبرا / تجارة بنها / محاسب...">
+        </div>
+
+        <div class="field">
+          <label>📍 المنطقة السكنية <span id="tagAreaGroup"></span></label>
+          <select id="fGroupCode" class="form-control">
+            <option value="Missing">— اختر منطقتك —</option>
+            <option value="A">منطقة A (ش 14 / أول 14 / خلف أو بجوار الكنيسة)</option>
+            <option value="B">منطقة B (نور السلام / حوش النخل / أرض الكامب / ميدان الأزهار)</option>
+            <option value="C">منطقة C (سوق الثلاثاء / أرض الحريف / التأمينات القديمة)</option>
+            <option value="D">منطقة D (التقسيم السياحي / سور النادي / مصنع الورق)</option>
+            <option value="E">منطقة E (ش أم النور / العزبة / عزبة أحمد فوزي / المساكن)</option>
+            <option value="T">منطقة T (خارج القناطر / عزبة الناموس / شرارة)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>🏠 الشارع والعنوان بالتفصيل <span id="tagAddress"></span></label>
+          <input type="text" id="fAddress" class="form-control" placeholder="مثال: شارع أم النور — بجوار...">
+        </div>
+
+        <div class="field">
+          <label>📱 رقم موبايل (للتواصل والواتساب)</label>
+          <input type="tel" id="fPhone" class="form-control" placeholder="01xxxxxxxxx">
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnSave">✅ حفظ البيانات</button>
+        <div id="statusBox" class="status-box"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCNAQmm5DBroA5rLMda-E85UFo3-7srg8s",
+      authDomain: "st-youssef.firebaseapp.com",
+      projectId: "st-youssef",
+      storageBucket: "st-youssef.firebasestorage.app",
+      messagingSenderId: "229943481848",
+      appId: "1:229943481848:web:d2f24b1b596481197b720d"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let allMembers = [];
+    let currentMember = null;
+
+    const AREA_LABELS = {
+      A: 'منطقة A',
+      B: 'منطقة B',
+      C: 'منطقة C',
+      D: 'منطقة D',
+      E: 'منطقة E',
+      T: 'منطقة T (خارج القناطر)',
+      Missing: 'غير محدد'
+    };
+
+    const ARABIC_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+    async function init() {
+      const loading = document.getElementById('loadingBox');
+      try {
+        const doc = await db.collection('app_config').doc('members_data').get();
+        if (doc.exists && Array.isArray(doc.data().members)) {
+          allMembers = doc.data().members;
+        } else {
+          const res = await fetch('/attendance_db.json');
+          const json = await res.json();
+          allMembers = json.members || [];
+        }
+        loading.style.display = 'none';
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+        if (id) {
+          const found = allMembers.find(m => m.id === id);
+          if (found) {
+            loadMemberIntoForm(found);
+            return;
+          }
+        }
+        document.getElementById('pickerBox').style.display = 'block';
+        filterMemberPicker();
+      } catch (err) {
+        loading.innerHTML = '❌ حدث خطأ في تحميل البيانات، أعد المحاولة.';
+        console.error(err);
+      }
+    }
+
+    function filterMemberPicker() {
+      const q = (document.getElementById('memberSearchInput').value || '').trim().toLowerCase();
+      const box = document.getElementById('memberPickerResults');
+      const list = (q ? allMembers.filter(m => (m.name || '').toLowerCase().includes(q) || (m.phone || '').includes(q) || (m.id || '').toLowerCase().includes(q)) : allMembers).slice(0, 25);
+      box.innerHTML = list.map(m => `
+        <button type="button" onclick="selectMember('${m.id}')" style="text-align:right;background:var(--card-2);border:1px solid var(--border);color:var(--text);padding:0.55rem 0.75rem;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+          <span><strong>${m.name}</strong> <small style="color:var(--muted);">(${m.mainFamily || m.family || '—'})</small></span>
+          <span style="font-family:monospace;color:var(--gold);font-size:0.8rem;">${m.id}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectMember(id) {
+      const m = allMembers.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('pickerBox').style.display = 'none';
+      loadMemberIntoForm(m);
+    }
+
+    function setTag(elId, isFilled) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = isFilled ? 'badge-ok' : 'badge-missing';
+      el.textContent = isFilled ? 'مكتمل ✓' : 'ناقص';
+    }
+
+    function loadMemberIntoForm(m) {
+      currentMember = m;
+      document.getElementById('completeForm').style.display = 'block';
+      document.getElementById('bannerName').textContent = m.name;
+      document.getElementById('bannerSub').textContent = `${m.mainFamily || m.family || 'لم تحدد بعد'} • ${m.collegeStage || m.universityStage || ''}`;
+      document.getElementById('bannerId').textContent = m.id;
+
+      document.getElementById('fBirth').value = m.birthDateIso || '';
+      setTag('tagBirth', !!m.birthDateIso);
+
+      const fSel = document.getElementById('fFather');
+      const fCustom = document.getElementById('fFatherCustom');
+      const hasFather = !!(m.father && m.father.trim());
+      if (hasFather && Array.from(fSel.options).some(o => o.value === m.father)) {
+        fSel.value = m.father;
+        fCustom.style.display = 'none';
+      } else if (hasFather) {
+        fSel.value = 'كاهن آخر';
+        fCustom.value = m.father;
+        fCustom.style.display = 'block';
+      } else {
+        fSel.value = '';
+        fCustom.style.display = 'none';
+      }
+      setTag('tagFather', hasFather);
+
+      document.getElementById('fCollege').value = m.college || '';
+      setTag('tagCollege', !!(m.college && m.college.trim()));
+
+      const gc = (m.groupCode && AREA_LABELS[m.groupCode]) ? m.groupCode : 'Missing';
+      document.getElementById('fGroupCode').value = gc;
+      setTag('tagAreaGroup', gc !== 'Missing');
+
+      const addr = (m.fullAddress && m.fullAddress !== 'القناطر الخيرية' && m.fullAddress !== 'مش عارف') ? m.fullAddress : (m.area && m.area !== 'مش عارف' ? m.area : '');
+      document.getElementById('fAddress').value = addr;
+      setTag('tagAddress', !!addr);
+
+      document.getElementById('fPhone').value = m.phone || '';
+    }
+
+    function onFatherChange() {
+      const fSel = document.getElementById('fFather');
+      const fCustom = document.getElementById('fFatherCustom');
+      fCustom.style.display = fSel.value === 'كاهن آخر' ? 'block' : 'none';
+    }
+
+    async function saveMemberData(e) {
+      e.preventDefault();
+      if (!currentMember) return;
+      const btn = document.getElementById('btnSave');
+      const status = document.getElementById('statusBox');
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري الحفظ...';
+      status.className = 'status-box';
+
+      try {
+        const docRef = db.collection('app_config').doc('members_data');
+        const snap = await docRef.get();
+        const members = (snap.exists && Array.isArray(snap.data().members)) ? snap.data().members : allMembers;
+        const idx = members.findIndex(m => m.id === currentMember.id);
+        if (idx === -1) throw new Error('Member not found');
+
+        const birth = document.getElementById('fBirth').value.trim();
+        const fSel = document.getElementById('fFather').value.trim();
+        const fCustom = document.getElementById('fFatherCustom').value.trim();
+        const father = fSel === 'كاهن آخر' ? fCustom : fSel;
+        const college = document.getElementById('fCollege').value.trim();
+        const groupCode = document.getElementById('fGroupCode').value;
+        const address = document.getElementById('fAddress').value.trim();
+        const phone = document.getElementById('fPhone').value.trim();
+
+        const target = members[idx];
+        if (birth) {
+          target.birthDateIso = birth;
+          const [y, m, d] = birth.split('-').map(Number);
+          if (y && m && d) {
+            target.birthDateText = `${d} ${ARABIC_MONTHS[m - 1]} ${y}`;
+            target.batch = String(y);
+          }
+        }
+        if (father) target.father = father;
+        if (college) target.college = college;
+        if (groupCode && groupCode !== 'Missing') {
+          target.groupCode = groupCode;
+          target.areaGroup = AREA_LABELS[groupCode];
+        }
+        if (address) {
+          target.fullAddress = address;
+          target.area = address;
+        }
+        if (phone) target.phone = phone;
+
+        await docRef.set({
+          members: members,
+          total: members.length,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        allMembers = members;
+        loadMemberIntoForm(target);
+        status.className = 'status-box status-ok';
+        status.textContent = '✅ تم حفظ بياناتك بنجاح! شكرًا لتعاونك ❤️';
+      } catch (err) {
+        console.error(err);
+        status.className = 'status-box status-err';
+        status.textContent = '❌ حصل خطأ أثناء الحفظ، حاول مرة تانية.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ حفظ البيانات';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
