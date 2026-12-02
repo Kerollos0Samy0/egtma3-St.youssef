@@ -5254,6 +5254,9 @@
         <button type="button" class="btn btn-gold" id="btnOpenManualAttendanceSheet" onclick="openManualAttendanceModal()" title="فتح كشف حضور اللقاء الكامل لإضافة وحذف الشباب وتعديل الحضور" style="padding:0.65rem 1.25rem;font-weight:800;font-size:0.92rem;display:inline-flex;align-items:center;gap:0.5rem;box-shadow:0 4px 15px rgba(245,158,11,0.25);white-space:nowrap;border-radius:var(--radius-md);">
           <span style="font-size:1.15rem;">📝</span> تعديل كشف الحضور وإضافة ناس
         </button>
+        <button type="button" class="btn" id="btnOpenBulkNamesAttendance" onclick="openBulkNamesModal()" title="لصق رسالة أو قائمة أسماء لتسجيل حضورهم دفعة واحدة" style="padding:0.65rem 1.15rem;font-weight:800;font-size:0.9rem;display:inline-flex;align-items:center;gap:0.45rem;background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.45);white-space:nowrap;border-radius:var(--radius-md);">
+          <span style="font-size:1.1rem;">📋</span> لصق قائمة أسماء
+        </button>
       </div>
 
       <div class="scanner-layout">
@@ -6780,6 +6783,48 @@
           <button type="submit" class="btn btn-gold">إنشاء وتفعيل اللقاء</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL: BULK PASTE NAMES ATTENDANCE             -->
+  <!-- ============================================== -->
+  <div class="modal-backdrop" id="modalBulkNamesAttendance" style="display:none;">
+    <div class="modal-box" style="max-width:680px;max-height:92vh;display:flex;flex-direction:column;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.85rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem;">
+        <div>
+          <h3 style="font-size:1.2rem;font-weight:800;color:#34d399;margin:0;display:flex;align-items:center;gap:0.5rem;">
+            <span>📋</span> تسجيل حضور بلصق قائمة أسماء
+          </h3>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.3rem;">
+            الاجتماع المحدد: <strong id="bulkNamesSessionLabel" style="color:var(--accent-gold);">—</strong>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon-only btn-sm" onclick="closeBulkNamesModal()" style="border:none;background:none;font-size:1.3rem;color:var(--text-muted);cursor:pointer;">✕</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:0.75rem;overflow-y:auto;padding-left:2px;">
+        <div>
+          <label style="font-size:0.84rem;font-weight:700;color:var(--text-main);display:block;margin-bottom:0.35rem;">
+            الصق رسالة الواتساب أو قائمة الأسماء (كل اسم في سطر):
+          </label>
+          <textarea id="bulkNamesTextarea" class="form-control" rows="6" placeholder="مثال:&#10;مينا هشام&#10;فيلوباتير مدحت&#10;ماريا جان&#10;..." oninput="parseAndPreviewBulkNames()" style="font-size:0.9rem;line-height:1.6;resize:vertical;"></textarea>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+          <div id="bulkNamesSummaryStats" style="font-size:0.82rem;color:var(--text-muted);">اكتب أو الصق الأسماء للمطابقة التلقائية...</div>
+          <button type="button" class="btn btn-sm" onclick="parseAndPreviewBulkNames()" style="border:1px solid var(--border);">🔍 إعادة فحص</button>
+        </div>
+
+        <div id="bulkNamesPreviewList" style="display:flex;flex-direction:column;gap:0.4rem;max-height:280px;overflow-y:auto;"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+        <button type="button" class="btn" onclick="closeBulkNamesModal()">إلغاء</button>
+        <button type="button" class="btn btn-gold" id="btnApplyBulkNames" onclick="applyBulkNamesAttendance()" disabled style="font-weight:800;">
+          ✅ تسجيل حضور المطابقين (<span id="bulkNamesReadyCount">0</span>)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -20913,6 +20958,216 @@
         renderManualAttendanceList();
       }
       try { SoundFX.click(); } catch(e) {}
+    }
+
+    // ==============================================
+    // BULK PASTE NAMES ATTENDANCE LOGIC
+    // ==============================================
+    let bulkParsedRows = [];
+
+    function normalizeBulkName(s) {
+      if (!s) return '';
+      return s
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/^[0-9٠-٩]+[\s.\-)\]]+/g, '')
+        .replace(/^[\-•*✅☑️📌🔹🔸]+/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/ڤ/g, 'ف')
+        .replace(/چ/g, 'ج')
+        .replace(/[ًٌٍَُِّْ]/g, '')
+        .replace(/[()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function openBulkNamesModal() {
+      const modal = document.getElementById('modalBulkNamesAttendance');
+      const sess = getCurrentSession();
+      const labelEl = document.getElementById('bulkNamesSessionLabel');
+      if (labelEl && sess) {
+        const meta = getMeetingTypeMeta(sess);
+        labelEl.textContent = `${meta.icon} ${sess.title || meta.label} (${formatArabicDateShort(sess.date)})`;
+      }
+      const ta = document.getElementById('bulkNamesTextarea');
+      if (ta) ta.value = '';
+      bulkParsedRows = [];
+      parseAndPreviewBulkNames();
+      if (modal) modal.style.display = 'flex';
+      setTimeout(() => { if (ta) ta.focus(); }, 100);
+    }
+
+    function closeBulkNamesModal() {
+      const modal = document.getElementById('modalBulkNamesAttendance');
+      if (modal) modal.style.display = 'none';
+      refreshUI();
+    }
+
+    function findMemberMatchesForBulk(rawLine) {
+      let q = normalizeBulkName(rawLine);
+      if (!q) return [];
+      const expanders = [
+        [/^فيلو /, 'فيلوباتير '],
+        [/^تينا /, 'يوستينا '],
+        [/^فيرو$/, 'فيرونيا ']
+      ];
+      const tryMatch = (query) => {
+        const exact = appData.members.filter(m => normalizeBulkName(m.name) === query);
+        if (exact.length > 0) return exact;
+        const parts = query.split(' ').filter(Boolean);
+        return appData.members.filter(m => {
+          const mn = normalizeBulkName(m.name);
+          return parts.every(p => mn.includes(p));
+        });
+      };
+      let matches = tryMatch(q);
+      if (matches.length === 0) {
+        for (const [re, rep] of expanders) {
+          if (re.test(q)) {
+            matches = tryMatch(q.replace(re, rep));
+            if (matches.length > 0) break;
+          }
+        }
+      }
+      return matches;
+    }
+
+    function parseAndPreviewBulkNames() {
+      const ta = document.getElementById('bulkNamesTextarea');
+      const listEl = document.getElementById('bulkNamesPreviewList');
+      const statsEl = document.getElementById('bulkNamesSummaryStats');
+      if (!ta || !listEl || !statsEl) return;
+
+      const sess = getCurrentSession();
+      const existingIds = new Set(((sess && sess.attendees) || []).map(a => a.memberId));
+      const lines = ta.value.split(/\r?\n|,|،/).map(l => l.trim()).filter(l => normalizeBulkName(l).length >= 2);
+
+      bulkParsedRows = lines.map((raw, idx) => {
+        const matches = findMemberMatchesForBulk(raw);
+        let selectedId = matches.length === 1 ? matches[0].id : '';
+        return { idx, raw, matches, selectedId, already: selectedId ? existingIds.has(selectedId) : false };
+      });
+
+      if (bulkParsedRows.length === 0) {
+        listEl.innerHTML = '';
+        statsEl.textContent = 'اكتب أو الصق الأسماء للمطابقة التلقائية...';
+        updateBulkReadyCount();
+        return;
+      }
+
+      listEl.innerHTML = bulkParsedRows.map((row, i) => {
+        if (row.matches.length === 0) {
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0.65rem;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.35);border-radius:8px;font-size:0.84rem;">
+              <span>❌ <strong>${row.raw}</strong></span>
+              <span style="color:var(--accent-rose);font-size:0.75rem;font-weight:700;">غير موجود في القاعدة</span>
+            </div>
+          `;
+        }
+        if (row.matches.length === 1) {
+          const m = row.matches[0];
+          const statusTag = row.already
+            ? '<span style="color:var(--accent-gold);font-size:0.75rem;font-weight:700;">مسجل بالفعل</span>'
+            : '<span style="color:#34d399;font-size:0.75rem;font-weight:700;">جاهز للتسجيل</span>';
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0.65rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;font-size:0.84rem;">
+              <span>${row.already ? 'ℹ️' : '✅'} <strong>${m.name}</strong> <small style="color:var(--text-muted);">(${m.id} — ${m.mainFamily || m.family || '—'})</small></span>
+              ${statusTag}
+            </div>
+          `;
+        }
+        const opts = ['<option value="">— اختر الشخص المقصود —</option>']
+          .concat(row.matches.map(m => `<option value="${m.id}">${m.name} (${m.id} — ${m.mainFamily || m.family || '—'})</option>`))
+          .join('');
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;padding:0.45rem 0.65rem;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:8px;font-size:0.84rem;">
+            <span>⚠️ <strong>${row.raw}</strong> (${row.matches.length} تشابه)</span>
+            <select class="form-control" onchange="onBulkAmbiguousSelect(${i}, this.value)" style="max-width:260px;padding:0.25rem 0.45rem;font-size:0.8rem;">${opts}</select>
+          </div>
+        `;
+      }).join('');
+
+      const matchedCount = bulkParsedRows.filter(r => r.matches.length === 1).length;
+      const ambigCount = bulkParsedRows.filter(r => r.matches.length > 1).length;
+      const missingCount = bulkParsedRows.filter(r => r.matches.length === 0).length;
+      statsEl.innerHTML = `الإجمالي: <strong>${bulkParsedRows.length}</strong> | ✅ مطابق: <strong style="color:#34d399;">${matchedCount}</strong> | ⚠️ متشابه: <strong style="color:var(--accent-gold);">${ambigCount}</strong> | ❌ غير موجود: <strong style="color:var(--accent-rose);">${missingCount}</strong>`;
+      updateBulkReadyCount();
+    }
+
+    function onBulkAmbiguousSelect(rowIdx, memberId) {
+      const row = bulkParsedRows[rowIdx];
+      if (!row) return;
+      const sess = getCurrentSession();
+      const existingIds = new Set(((sess && sess.attendees) || []).map(a => a.memberId));
+      row.selectedId = memberId;
+      row.already = memberId ? existingIds.has(memberId) : false;
+      updateBulkReadyCount();
+    }
+
+    function updateBulkReadyCount() {
+      const readyIds = new Set();
+      bulkParsedRows.forEach(r => {
+        if (r.selectedId && !r.already) readyIds.add(r.selectedId);
+      });
+      const countEl = document.getElementById('bulkNamesReadyCount');
+      const btn = document.getElementById('btnApplyBulkNames');
+      if (countEl) countEl.textContent = String(readyIds.size);
+      if (btn) btn.disabled = readyIds.size === 0;
+    }
+
+    function applyBulkNamesAttendance() {
+      const sess = getCurrentSession();
+      if (!sess) return;
+      if (!sess.attendees) sess.attendees = [];
+      const existingIds = new Set(sess.attendees.map(a => a.memberId));
+      const currentTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      const isFamSess = isFamilySession(sess);
+
+      const toAdd = [];
+      const seenNew = new Set();
+      bulkParsedRows.forEach(r => {
+        if (!r.selectedId || existingIds.has(r.selectedId) || seenNew.has(r.selectedId)) return;
+        const member = appData.members.find(m => m.id === r.selectedId);
+        if (!member) return;
+        seenNew.add(member.id);
+        const att = {
+          memberId: member.id,
+          name: member.name,
+          family: member.family || 'لم تحدد بعد',
+          role: member.role || member.gender || 'عضو',
+          time: currentTime,
+          date: sess.date || new Date().toISOString().split('T')[0]
+        };
+        sess.attendees.push(att);
+        toAdd.push(att);
+        if (!isFamSess) {
+          awardAttendancePointsOnScan(member, sess);
+        }
+      });
+
+      if (toAdd.length === 0) return;
+
+      saveLocalData();
+      if (isFirebaseReady && db) {
+        const sessRef = db.collection('sessions').doc(sess.id);
+        sessRef.update({
+          attendees: firebase.firestore.FieldValue.arrayUnion(...toAdd)
+        }).catch(() => {
+          sessRef.set({
+            id: sess.id,
+            date: sess.date,
+            title: sess.title,
+            family: sess.family,
+            attendees: sess.attendees
+          }, { merge: true });
+        });
+      }
+
+      closeBulkNamesModal();
+      if (typeof showToast === 'function') {
+        showToast(`✅ تم تسجيل حضور ${toAdd.length} شخص بنجاح في ${sess.title || sess.id}!`);
+      }
     }
 
     function openManualAttendanceModal(targetSessionId) {
