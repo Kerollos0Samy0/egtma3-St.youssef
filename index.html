@@ -5505,7 +5505,6 @@
             <button class="pill-btn group-filter-btn" data-grp="D">منطقة D <span class="pill-count">11</span></button>
             <button class="pill-btn group-filter-btn" data-grp="E">منطقة E <span class="pill-count">21</span></button>
             <button class="pill-btn group-filter-btn" data-grp="T">منطقة T (خارج القناطر) <span class="pill-count">37</span></button>
-            <button class="pill-btn group-filter-btn" data-grp="خدام" style="border-color:rgba(245,158,11,0.5);color:var(--accent-gold);">✝️ خُدام الاجتماع <span class="pill-count">21</span></button>
             <button class="pill-btn group-filter-btn" data-grp="Missing">غير محدد <span class="pill-count">42</span></button>
           </div>
         </div>
@@ -5542,6 +5541,7 @@
             <button class="pill-btn main-fam-filter-btn" data-mfam="ألفا">ألفا</button>
             <button class="pill-btn main-fam-filter-btn" data-mfam="طير انت">طير انت <span class="pill-count">18</span></button>
             <button class="pill-btn main-fam-filter-btn" data-mfam="غُصن">غُصن</button>
+            <button class="pill-btn main-fam-filter-btn" data-mfam="خدام" style="border-color:rgba(245,158,11,0.5);color:var(--accent-gold);">✝️ خُدام الاجتماع <span class="pill-count">21</span></button>
             <button class="pill-btn main-fam-filter-btn" data-mfam="لم تحدد بعد">لم تحدد بعد <span class="pill-count">166</span></button>
           </div>
         </div>
@@ -20010,7 +20010,8 @@
         const matchStage = selectedStageFilter === 'all' || getCollegeStage(m) === selectedStageFilter;
         const mainFam = getMemberMainFamily(m);
         const subFams = getMemberSubFamilies(m);
-        const matchMainFamily = selectedMainFamilyFilter === 'all' || mainFam === selectedMainFamilyFilter;
+        const isServantRole = m.role && (m.role.includes('أمين') || m.role.includes('أمينة') || m.role.includes('سكرتير') || m.role.includes('خادم') || m.role.includes('خادمة'));
+        const matchMainFamily = selectedMainFamilyFilter === 'all' || (selectedMainFamilyFilter === 'خدام' ? (isServantRole || mainFam === 'أمناء الاجتماع') : mainFam === selectedMainFamilyFilter);
         const matchSubFamily = selectedSubFamilyFilter === 'all' || subFams.some(sf => sf.includes(selectedSubFamilyFilter) || selectedSubFamilyFilter.includes(sf));
         const q = (memberSearchQuery || '').toLowerCase().trim();
         const nq = normArabic(q);
